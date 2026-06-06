@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dairy Management System — Database Schema</title>
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --text: #1a1916;
+    --muted: #6b6860;
+    --accent: #1a6b3c;
+    --accent-light: #e8f5ee;
+    --accent-mid: #2d9b5a;
+    --tag-bg: #f0ede8;
+    --tab-hover: #f0ede8;
+    --radius: 10px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 32px 40px 28px;
+    border-bottom: 3px solid #15572f;
+  }
+  header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  header p { font-size: 14px; opacity: 0.8; font-family: 'Courier New', monospace; }
+  .badge-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .badge {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+
+  .layout { display: flex; min-height: calc(100vh - 120px); }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+  .sidebar-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 0 20px 10px;
+  }
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Georgia', serif;
+    font-size: 13px;
+    color: var(--muted);
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: var(--tab-hover); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+  .tab-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    background: var(--tag-bg);
+  }
+  .tab-btn.active .tab-icon { background: var(--accent-light); }
+  .tab-count {
+    margin-left: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    background: var(--tag-bg);
+    padding: 1px 7px;
+    border-radius: 10px;
+    color: var(--muted);
+  }
+  .tab-btn.active .tab-count { background: var(--accent-mid); color: #fff; }
+
+  /* Main content */
+  .main { flex: 1; overflow: auto; }
+  .panel { display: none; padding: 32px 36px; }
+  .panel.active { display: block; }
+
+  .panel-header { margin-bottom: 24px; }
+  .panel-header h2 { font-size: 22px; color: var(--text); font-weight: 700; margin-bottom: 6px; }
+  .panel-header p { font-size: 14px; color: var(--muted); line-height: 1.6; max-width: 680px; }
+
+  /* Tables grid */
+  .tables-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .table-card-header {
+    background: var(--accent);
+    color: #fff;
+    padding: 10px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .table-card-header .tbl-icon { opacity: 0.75; font-size: 13px; }
+  .field-list { padding: 8px 0; }
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-name { color: var(--text); flex: 1; }
+  .field-type { color: var(--muted); font-size: 10.5px; }
+  .pk-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+  }
+  .fk-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+    background: #cce5ff;
+    color: #004085;
+    border: 1px solid #b8daff;
+  }
+  .idx-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+  }
+
+  /* ERD Section */
+  .erd-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+  }
+  .erd-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fafaf8;
+  }
+  .erd-header span {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .erd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-mid); }
+  .erd-body { padding: 20px; overflow-x: auto; }
+  .erd-body svg { max-width: 100%; }
+
+  /* Relationships */
+  .rel-section { margin-bottom: 28px; }
+  .rel-section h3 { font-size: 14px; font-family: 'Courier New', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .rel-list { display: flex; flex-direction: column; gap: 6px; }
+  .rel-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+  }
+  .rel-from { color: var(--accent); font-weight: 700; }
+  .rel-arrow { color: var(--muted); }
+  .rel-to { color: #c0392b; font-weight: 700; }
+  .rel-type { margin-left: auto; font-size: 10px; background: var(--tag-bg); padding: 2px 8px; border-radius: 4px; color: var(--muted); }
+
+  /* Overview module */
+  .modules-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .module-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: var(--shadow);
+  }
+  .module-card:hover { border-color: var(--accent-mid); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .module-card-icon { font-size: 22px; margin-bottom: 10px; }
+  .module-card-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .module-card-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .module-card-count { margin-top: 10px; font-family: 'Courier New', monospace; font-size: 11px; color: var(--accent); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+
+  /* Loading spinner */
+  .erd-loading { padding: 30px; text-align: center; color: var(--muted); font-family: 'Courier New', monospace; font-size: 13px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐄 Dairy Management System</h1>
+  <p>Comprehensive Database Schema — Entity Relationship Design</p>
+  <div class="badge-row">
+    <span class="badge">35 Tables</span>
+    <span class="badge">7 Modules</span>
+    <span class="badge">PostgreSQL / MySQL</span>
+    <span class="badge">Normalized to 3NF</span>
+    <span class="badge">Audit-Trail Enabled</span>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-label">Modules</div>
+    <button class="tab-btn active" onclick="showTab('overview')">
+      <span class="tab-icon">🗺</span> Overview <span class="tab-count">35</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('farm')">
+      <span class="tab-icon">🐄</span> Farm & Animals <span class="tab-count">6</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('milk')">
+      <span class="tab-icon">🥛</span> Milk Collection <span class="tab-count">5</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('processing')">
+      <span class="tab-icon">⚙️</span> Processing <span class="tab-count">4</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('sales')">
+      <span class="tab-icon">📦</span> Sales & Delivery <span class="tab-count">7</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('hr')">
+      <span class="tab-icon">👤</span> HR & Payroll <span class="tab-count">5</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('farmer')">
+      <span class="tab-icon">🌾</span> Farmer Payments <span class="tab-count">4</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('inventory')">
+      <span class="tab-icon">🔧</span> Inventory & Equip. <span class="tab-count">4</span>
+    </button>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <div id="panel-overview" class="panel active">
+      <div class="panel-header">
+        <h2>System Overview</h2>
+        <p>The Dairy Management System covers the complete lifecycle from animal husbandry and raw milk collection through processing, distribution, and financial settlement. All data flows are traceable end-to-end with full audit support.</p>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="pk-badge">PK</span> Primary Key</span>
+        <span class="legend-item"><span class="fk-badge">FK</span> Foreign Key</span>
+        <span class="legend-item"><span class="idx-badge">IDX</span> Indexed Column</span>
+      </div>
+      <div class="modules-overview">
+        <div class="module-card" onclick="showTab('farm')">
+          <div class="module-card-icon">🐄</div>
+          <div class="module-card-title">Farm & Animal Management</div>
+          <div class="module-card-desc">Farms, branches, animal registry, breeds, health records, vaccinations</div>
+          <div class="module-card-count">6 tables → farms, branches, animals, breeds, health_records, vaccinations</div>
+        </div>
+        <div class="module-card" onclick="showTab('milk')">
+          <div class="module-card-icon">🥛</div>
+          <div class="module-card-title">Milk Collection & Quality</div>
+          <div class="module-card-desc">Collection sessions, per-animal/farmer lot tracking, quality testing & grading</div>
+          <div class="module-card-count">5 tables → farmers, sessions, collection_details, quality_tests, grade_configs</div>
+        </div>
+        <div class="module-card" onclick="showTab('processing')">
+          <div class="module-card-icon">⚙️</div>
+          <div class="module-card-title">Processing & Products</div>
+          <div class="module-card-desc">Pasteurization batches, product catalog, batch I/O tracking, expiry management</div>
+          <div class="module-card-count">4 tables → processing_batches, batch_inputs, products, batch_outputs</div>
+        </div>
+        <div class="module-card" onclick="showTab('sales')">
+          <div class="module-card-icon">📦</div>
+          <div class="module-card-title">Sales & Distribution</div>
+          <div class="module-card-desc">Customers, orders, invoicing, payment collection, routes, delivery tracking</div>
+          <div class="module-card-count">7 tables → customers, orders, order_items, invoices, payments, routes, deliveries</div>
+        </div>
+        <div class="module-card" onclick="showTab('hr')">
+          <div class="module-card-icon">👤</div>
+          <div class="module-card-title">HR & Employee Management</div>
+          <div class="module-card-desc">Staff registry, roles & permissions, shifts, attendance, system access</div>
+          <div class="module-card-count">5 tables → employees, roles, shifts, employee_shifts, attendance, users</div>
+        </div>
+        <div class="module-card" onclick="showTab('farmer')">
+          <div class="module-card-icon">🌾</div>
+          <div class="module-card-title">Farmer Payments & Finance</div>
+          <div class="module-card-desc">Milk rate configuration, payment cycles, farmer ledger, expense tracking</div>
+          <div class="module-card-count">4 tables → milk_rate_configs, farmer_payment_cycles, payment_details, expenses</div>
+        </div>
+        <div class="module-card" onclick="showTab('inventory')">
+          <div class="module-card-icon">🔧</div>
+          <div class="module-card-title">Inventory & Equipment</div>
+          <div class="module-card-desc">Product stock levels, raw material inventory, vehicles, equipment & maintenance</div>
+          <div class="module-card-count">4 tables → product_inventory, vehicles, equipment, maintenance_logs</div>
+        </div>
+      </div>
+
+      <!-- Data Flow overview -->
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>End-to-End Data Flow</span></div>
+        <div class="erd-body">
+          <div id="erd-overview" class="erd-loading">Rendering diagram…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FARM & ANIMALS -->
+    <div id="panel-farm" class="panel">
+      <div class="panel-header">
+        <h2>🐄 Farm &amp; Animal Management</h2>
+        <p>Core registry for farms, branches, individual animals and their complete health & vaccination lifecycle. Every animal has a unique tag and belongs to a branch under a farm.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> farms</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">address</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">gst_number</span><span class="field-type">varchar(20)</span></div>
+            <div class="field-row"><span class="field-name">established_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">total_area_acres</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">owner_employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">phone</span><span class="field-type">varchar(15)</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="idx-badge">IDX</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">created_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> branches</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">farm_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">address</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">manager_employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">capacity_animals</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">is_active</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">created_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> breeds</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="idx-badge">IDX</span><span class="field-type">varchar(80)</span></div>
+            <div class="field-row"><span class="field-name">species</span><span class="field-type">enum(cow,buffalo,goat)</span></div>
+            <div class="field-row"><span class="field-name">avg_milk_yield_lpd</span><span class="field-type">decimal(6,2)</span></div>
+            <div class="field-row"><span class="field-name">avg_lactation_days</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">avg_fat_pct</span><span class="field-type">decimal(4,2)</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> animals</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">breed_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">tag_number</span><span class="idx-badge">IDX</span><span class="field-type">varchar(30) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">gender</span><span class="field-type">enum(male,female)</span></div>
+            <div class="field-row"><span class="field-name">date_of_birth</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">weight_kg</span><span class="field-type">decimal(6,2)</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(active,dry,sold,deceased)</span></div>
+            <div class="field-row"><span class="field-name">lactation_number</span><span class="field-type">smallint</span></div>
+            <div class="field-row"><span class="field-name">last_calving_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">purchase_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">purchase_price</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">created_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> animal_health_records</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">animal_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">vet_employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">record_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">condition_type</span><span class="field-type">enum(illness,injury,routine)</span></div>
+            <div class="field-row"><span class="field-name">diagnosis</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">treatment</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">medication</span><span class="field-type">varchar(200)</span></div>
+            <div class="field-row"><span class="field-name">cost</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">follow_up_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">is_resolved</span><span class="field-type">boolean</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> vaccinations</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">animal_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">vaccine_name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">disease_target</span><span class="field-type">varchar(100)</span></div>
+            <div class="field-row"><span class="field-name">batch_number</span><span class="field-type">varchar(50)</span></div>
+            <div class="field-row"><span class="field-name">administered_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">administration_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">next_due_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">notes</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Farm &amp; Animals</span></div>
+        <div class="erd-body"><div id="erd-farm" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- MILK COLLECTION -->
+    <div id="panel-milk" class="panel">
+      <div class="panel-header">
+        <h2>🥛 Milk Collection &amp; Quality</h2>
+        <p>Tracks every collection event — morning and evening sessions — at both the farm-animal level and the contracted farmer level. Each lot is quality-tested for fat %, SNF %, temperature, and assigned a grade used for farmer payment calculation.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> farmers</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">first_name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">last_name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">code</span><span class="idx-badge">IDX</span><span class="field-type">varchar(20) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">phone</span><span class="idx-badge">IDX</span><span class="field-type">varchar(15)</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">address</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">bank_account_number</span><span class="field-type">varchar(30)</span></div>
+            <div class="field-row"><span class="field-name">ifsc_code</span><span class="field-type">varchar(15)</span></div>
+            <div class="field-row"><span class="field-name">aadhar_number</span><span class="field-type">varchar(20)</span></div>
+            <div class="field-row"><span class="field-name">joining_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="field-type">enum(active,inactive,suspended)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> milk_collection_sessions</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">session_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">session_type</span><span class="idx-badge">IDX</span><span class="field-type">enum(morning,evening)</span></div>
+            <div class="field-row"><span class="field-name">collected_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">total_quantity_liters</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">session_start</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">session_end</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">notes</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> milk_collection_details</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">bigint</span></div>
+            <div class="field-row"><span class="field-name">session_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">source_type</span><span class="field-type">enum(animal,farmer)</span></div>
+            <div class="field-row"><span class="field-name">animal_id</span><span class="fk-badge">FK</span><span class="field-type">int (nullable)</span></div>
+            <div class="field-row"><span class="field-name">farmer_id</span><span class="fk-badge">FK</span><span class="field-type">int (nullable)</span></div>
+            <div class="field-row"><span class="field-name">quantity_liters</span><span class="field-type">decimal(8,3)</span></div>
+            <div class="field-row"><span class="field-name">fat_percentage</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">snf_percentage</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">clr_reading</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">temperature_celsius</span><span class="field-type">decimal(4,1)</span></div>
+            <div class="field-row"><span class="field-name">quality_grade</span><span class="idx-badge">IDX</span><span class="field-type">enum(A,B,C,rejected)</span></div>
+            <div class="field-row"><span class="field-name">rate_per_liter</span><span class="field-type">decimal(8,2)</span></div>
+            <div class="field-row"><span class="field-name">collected_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> quality_tests</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">collection_detail_id</span><span class="fk-badge">FK</span><span class="field-type">bigint</span></div>
+            <div class="field-row"><span class="field-name">test_type</span><span class="field-type">enum(lactometer,gerber,mbrt,adulter)</span></div>
+            <div class="field-row"><span class="field-name">result_value</span><span class="field-type">decimal(8,3)</span></div>
+            <div class="field-row"><span class="field-name">result_unit</span><span class="field-type">varchar(20)</span></div>
+            <div class="field-row"><span class="field-name">passed</span><span class="idx-badge">IDX</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">rejection_reason</span><span class="field-type">varchar(200)</span></div>
+            <div class="field-row"><span class="field-name">tested_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">tested_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> milk_rate_configs</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">species</span><span class="field-type">enum(cow,buffalo,goat)</span></div>
+            <div class="field-row"><span class="field-name">quality_grade</span><span class="field-type">enum(A,B,C)</span></div>
+            <div class="field-row"><span class="field-name">rate_per_liter</span><span class="field-type">decimal(8,2)</span></div>
+            <div class="field-row"><span class="field-name">fat_bonus_per_pct</span><span class="field-type">decimal(6,2)</span></div>
+            <div class="field-row"><span class="field-name">snf_bonus_per_pct</span><span class="field-type">decimal(6,2)</span></div>
+            <div class="field-row"><span class="field-name">effective_from</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">effective_to</span><span class="field-type">date (nullable)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Milk Collection</span></div>
+        <div class="erd-body"><div id="erd-milk" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- PROCESSING -->
+    <div id="panel-processing" class="panel">
+      <div class="panel-header">
+        <h2>⚙️ Processing &amp; Products</h2>
+        <p>Tracks the complete transformation of raw milk into finished products. Each processing batch records input milk consumed, the processing steps, and all products yielded with quantities, costs, and expiry dates.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> processing_batches</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">batch_code</span><span class="idx-badge">IDX</span><span class="field-type">varchar(30) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">batch_type</span><span class="field-type">enum(pasteurize,churn,ferment,blend)</span></div>
+            <div class="field-row"><span class="field-name">start_time</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">end_time</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">input_quantity_liters</span><span class="field-type">decimal(12,3)</span></div>
+            <div class="field-row"><span class="field-name">loss_percentage</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">pasteur_temp_celsius</span><span class="field-type">decimal(5,1)</span></div>
+            <div class="field-row"><span class="field-name">pasteur_duration_min</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">supervisor_id</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(in_progress,completed,failed)</span></div>
+            <div class="field-row"><span class="field-name">notes</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> batch_milk_inputs</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">batch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">session_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">quantity_liters</span><span class="field-type">decimal(10,3)</span></div>
+            <div class="field-row"><span class="field-name">avg_fat_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">avg_snf_pct</span><span class="field-type">decimal(5,2)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> products</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="idx-badge">IDX</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">sku</span><span class="field-type">varchar(30) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">category</span><span class="idx-badge">IDX</span><span class="field-type">enum(milk,curd,butter,ghee,cheese,paneer,cream,other)</span></div>
+            <div class="field-row"><span class="field-name">unit</span><span class="field-type">enum(liter,kg,gram,piece,packet)</span></div>
+            <div class="field-row"><span class="field-name">pack_size</span><span class="field-type">decimal(8,3)</span></div>
+            <div class="field-row"><span class="field-name">base_price</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">mrp</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">shelf_life_days</span><span class="field-type">smallint</span></div>
+            <div class="field-row"><span class="field-name">storage_temp_max</span><span class="field-type">decimal(5,1)</span></div>
+            <div class="field-row"><span class="field-name">is_active</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> batch_outputs</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">batch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">product_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">quantity_produced</span><span class="field-type">decimal(12,3)</span></div>
+            <div class="field-row"><span class="field-name">unit_cost</span><span class="field-type">decimal(10,4)</span></div>
+            <div class="field-row"><span class="field-name">manufacture_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">expiry_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">lot_number</span><span class="field-type">varchar(40)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Processing</span></div>
+        <div class="erd-body"><div id="erd-processing" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div id="panel-sales" class="panel">
+      <div class="panel-header">
+        <h2>📦 Sales &amp; Distribution</h2>
+        <p>End-to-end order management from customer registration through order placement, invoice generation, payment collection, route-based delivery scheduling, and proof of delivery capture.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> customers</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">customer_type</span><span class="idx-badge">IDX</span><span class="field-type">enum(retail,wholesale,hotel,hospital)</span></div>
+            <div class="field-row"><span class="field-name">phone</span><span class="idx-badge">IDX</span><span class="field-type">varchar(15)</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">address</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">gst_number</span><span class="field-type">varchar(20)</span></div>
+            <div class="field-row"><span class="field-name">credit_limit</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">payment_terms_days</span><span class="field-type">smallint</span></div>
+            <div class="field-row"><span class="field-name">is_active</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">registered_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> orders</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">customer_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">order_number</span><span class="idx-badge">IDX</span><span class="field-type">varchar(30) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">order_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">requested_delivery_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(pending,confirmed,dispatched,delivered,cancelled)</span></div>
+            <div class="field-row"><span class="field-name">subtotal</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">discount_amount</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">tax_amount</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">total_amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">notes</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">created_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> order_items</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">order_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">product_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">quantity</span><span class="field-type">decimal(10,3)</span></div>
+            <div class="field-row"><span class="field-name">unit_price</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">discount_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">tax_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">line_total</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">batch_output_id</span><span class="fk-badge">FK</span><span class="field-type">int (traceability)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> invoices</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">order_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">invoice_number</span><span class="idx-badge">IDX</span><span class="field-type">varchar(30) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">issue_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">due_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">total_amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">paid_amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(unpaid,partial,paid,overdue,void)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> payments_received</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">invoice_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">payment_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">payment_method</span><span class="field-type">enum(cash,upi,neft,cheque,card)</span></div>
+            <div class="field-row"><span class="field-name">reference_number</span><span class="field-type">varchar(80)</span></div>
+            <div class="field-row"><span class="field-name">received_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> delivery_routes</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(80)</span></div>
+            <div class="field-row"><span class="field-name">driver_employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">vehicle_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">area_coverage</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">is_active</span><span class="field-type">boolean</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> deliveries</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">order_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">route_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">delivery_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(scheduled,in_transit,delivered,failed)</span></div>
+            <div class="field-row"><span class="field-name">delivered_at</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">recipient_name</span><span class="field-type">varchar(80)</span></div>
+            <div class="field-row"><span class="field-name">delivery_notes</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Sales &amp; Distribution</span></div>
+        <div class="erd-body"><div id="erd-sales" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- HR -->
+    <div id="panel-hr" class="panel">
+      <div class="panel-header">
+        <h2>👤 HR &amp; Employee Management</h2>
+        <p>Manages all staff from veterinarians and dairy technicians to drivers and administrators. Each employee has an account, a role with fine-grained permissions, assigned shifts, and daily attendance records.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> employees</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">role_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">employee_code</span><span class="idx-badge">IDX</span><span class="field-type">varchar(20) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">first_name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">last_name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">phone</span><span class="field-type">varchar(15)</span></div>
+            <div class="field-row"><span class="field-name">email</span><span class="idx-badge">IDX</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">hire_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">employment_type</span><span class="field-type">enum(full_time,part_time,contract)</span></div>
+            <div class="field-row"><span class="field-name">monthly_salary</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(active,on_leave,resigned,terminated)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> roles</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(80) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">department</span><span class="idx-badge">IDX</span><span class="field-type">enum(admin,farm,collection,processing,sales,hr,finance)</span></div>
+            <div class="field-row"><span class="field-name">permissions</span><span class="field-type">jsonb</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> shifts</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">start_time</span><span class="field-type">time</span></div>
+            <div class="field-row"><span class="field-name">end_time</span><span class="field-type">time</span></div>
+            <div class="field-row"><span class="field-name">is_night_shift</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">applicable_days</span><span class="field-type">jsonb (days of week)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> employee_shifts</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">shift_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">assigned_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> attendance</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">bigint</span></div>
+            <div class="field-row"><span class="field-name">employee_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">check_in</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">check_out</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">working_hours</span><span class="field-type">decimal(4,2)</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(present,absent,half_day,leave,holiday)</span></div>
+            <div class="field-row"><span class="field-name">overtime_hours</span><span class="field-type">decimal(4,2)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> users</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">employee_id</span><span class="fk-badge">FK</span><span class="field-type">int UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">username</span><span class="idx-badge">IDX</span><span class="field-type">varchar(50) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">password_hash</span><span class="field-type">varchar(255)</span></div>
+            <div class="field-row"><span class="field-name">last_login</span><span class="field-type">timestamp</span></div>
+            <div class="field-row"><span class="field-name">is_active</span><span class="idx-badge">IDX</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">password_reset_token</span><span class="field-type">varchar(100)</span></div>
+            <div class="field-row"><span class="field-name">token_expires_at</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — HR &amp; Employees</span></div>
+        <div class="erd-body"><div id="erd-hr" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- FARMER PAYMENTS -->
+    <div id="panel-farmer" class="panel">
+      <div class="panel-header">
+        <h2>🌾 Farmer Payments &amp; Finance</h2>
+        <p>Handles bi-weekly or monthly payment cycles to milk-supplying farmers. Each cycle aggregates their collection records, applies fat/SNF bonuses from the rate config, calculates deductions, and records the net disbursement.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> farmer_payment_cycles</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">farmer_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">period_from</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">period_to</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">total_milk_liters</span><span class="field-type">decimal(12,3)</span></div>
+            <div class="field-row"><span class="field-name">avg_fat_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">avg_snf_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">base_amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">bonus_amount</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">deductions</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">net_payable</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">payment_status</span><span class="idx-badge">IDX</span><span class="field-type">enum(pending,paid,on_hold)</span></div>
+            <div class="field-row"><span class="field-name">payment_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">payment_reference</span><span class="field-type">varchar(80)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> farmer_payment_details</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">bigint</span></div>
+            <div class="field-row"><span class="field-name">cycle_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">collection_detail_id</span><span class="fk-badge">FK</span><span class="field-type">bigint</span></div>
+            <div class="field-row"><span class="field-name">quantity_liters</span><span class="field-type">decimal(8,3)</span></div>
+            <div class="field-row"><span class="field-name">fat_pct</span><span class="field-type">decimal(5,2)</span></div>
+            <div class="field-row"><span class="field-name">rate_applied</span><span class="field-type">decimal(8,2)</span></div>
+            <div class="field-row"><span class="field-name">line_amount</span><span class="field-type">decimal(10,2)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> farmer_deductions</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">cycle_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">deduction_type</span><span class="field-type">enum(advance,loan_emi,society_fee,other)</span></div>
+            <div class="field-row"><span class="field-name">amount</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">varchar(200)</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> expenses</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">category</span><span class="idx-badge">IDX</span><span class="field-type">enum(feed,medicine,fuel,maintenance,salary,utilities,other)</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">amount</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">expense_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">vendor_name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">receipt_number</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">approved_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">recorded_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Farmer Payments</span></div>
+        <div class="erd-body"><div id="erd-farmer" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="panel-inventory" class="panel">
+      <div class="panel-header">
+        <h2>🔧 Inventory &amp; Equipment</h2>
+        <p>Tracks finished product stock levels per branch, vehicle fleet details, dairy equipment registry, and a complete maintenance log. Reorder levels trigger low-stock alerts for operations.</p>
+      </div>
+      <div class="tables-grid">
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> product_inventory</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">product_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">current_stock</span><span class="field-type">decimal(12,3)</span></div>
+            <div class="field-row"><span class="field-name">reserved_stock</span><span class="field-type">decimal(12,3)</span></div>
+            <div class="field-row"><span class="field-name">reorder_level</span><span class="field-type">decimal(10,3)</span></div>
+            <div class="field-row"><span class="field-name">last_updated</span><span class="field-type">timestamp</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> vehicles</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">registration_number</span><span class="idx-badge">IDX</span><span class="field-type">varchar(20) UNIQUE</span></div>
+            <div class="field-row"><span class="field-name">vehicle_type</span><span class="field-type">enum(tanker,van,truck,auto)</span></div>
+            <div class="field-row"><span class="field-name">make_model</span><span class="field-type">varchar(80)</span></div>
+            <div class="field-row"><span class="field-name">capacity_liters</span><span class="field-type">decimal(10,2)</span></div>
+            <div class="field-row"><span class="field-name">has_chiller</span><span class="field-type">boolean</span></div>
+            <div class="field-row"><span class="field-name">purchase_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(available,in_use,maintenance,retired)</span></div>
+            <div class="field-row"><span class="field-name">last_service_date</span><span class="field-type">date</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> equipment</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">branch_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">equipment_type</span><span class="idx-badge">IDX</span><span class="field-type">enum(milking_machine,pasteurizer,chiller,separator,packaging,other)</span></div>
+            <div class="field-row"><span class="field-name">serial_number</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">model_number</span><span class="field-type">varchar(60)</span></div>
+            <div class="field-row"><span class="field-name">purchase_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">purchase_cost</span><span class="field-type">decimal(14,2)</span></div>
+            <div class="field-row"><span class="field-name">warranty_expiry</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">status</span><span class="idx-badge">IDX</span><span class="field-type">enum(operational,under_maintenance,decommissioned)</span></div>
+            <div class="field-row"><span class="field-name">last_maintenance_date</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">next_maintenance_due</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-card-header"><span class="tbl-icon">▣</span> maintenance_logs</div>
+          <div class="field-list">
+            <div class="field-row"><span class="field-name">id</span><span class="pk-badge">PK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">equipment_id</span><span class="fk-badge">FK</span><span class="field-type">int</span></div>
+            <div class="field-row"><span class="field-name">maintenance_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">maintenance_type</span><span class="field-type">enum(preventive,corrective,emergency)</span></div>
+            <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">parts_replaced</span><span class="field-type">text</span></div>
+            <div class="field-row"><span class="field-name">cost</span><span class="field-type">decimal(12,2)</span></div>
+            <div class="field-row"><span class="field-name">performed_by</span><span class="fk-badge">FK</span><span class="field-type">int (employee)</span></div>
+            <div class="field-row"><span class="field-name">vendor_name</span><span class="field-type">varchar(120)</span></div>
+            <div class="field-row"><span class="field-name">next_due_date</span><span class="idx-badge">IDX</span><span class="field-type">date</span></div>
+            <div class="field-row"><span class="field-name">downtime_hours</span><span class="field-type">decimal(6,2)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="erd-section">
+        <div class="erd-header"><span class="erd-dot"></span><span>Entity Relationship Diagram — Inventory &amp; Equipment</span></div>
+        <div class="erd-body"><div id="erd-inventory" class="erd-loading">Rendering diagram…</div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: 'Georgia, serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '13px',
+    fontFamily: 'Georgia, serif',
+    lineColor: dark ? '#9c9a92' : '#73726c',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+    primaryColor: dark ? '#1a4d2e' : '#e8f5ee',
+    primaryBorderColor: dark ? '#2d9b5a' : '#1a6b3c',
+    primaryTextColor: dark ? '#a3d9b8' : '#1a3d26',
+  },
+});
+
+const diagrams = {
+  overview: `erDiagram
+    FARMS ||--o{ BRANCHES : has
+    BRANCHES ||--o{ ANIMALS : houses
+    BRANCHES ||--o{ MILK_COLLECTION_SESSIONS : conducts
+    MILK_COLLECTION_SESSIONS ||--o{ MILK_COLLECTION_DETAILS : contains
+    MILK_COLLECTION_DETAILS ||--o{ BATCH_MILK_INPUTS : flows_into
+    BATCH_MILK_INPUTS }o--|| PROCESSING_BATCHES : feeds
+    PROCESSING_BATCHES ||--o{ BATCH_OUTPUTS : yields
+    BATCH_OUTPUTS ||--o{ ORDER_ITEMS : sold_via
+    ORDER_ITEMS }o--|| ORDERS : part_of
+    ORDERS }o--|| CUSTOMERS : placed_by
+    ORDERS ||--|| INVOICES : billed_as
+    INVOICES ||--o{ PAYMENTS_RECEIVED : settled_by
+    ORDERS ||--o{ DELIVERIES : fulfilled_by
+    FARMERS ||--o{ MILK_COLLECTION_DETAILS : supplies
+    FARMERS ||--o{ FARMER_PAYMENT_CYCLES : paid_via
+    EMPLOYEES ||--o{ MILK_COLLECTION_SESSIONS : manages
+    BRANCHES ||--o{ EMPLOYEES : employs`,
+
+  farm: `erDiagram
+    FARMS ||--o{ BRANCHES : has
+    BRANCHES ||--o{ ANIMALS : houses
+    BREEDS ||--o{ ANIMALS : classifies
+    ANIMALS ||--o{ ANIMAL_HEALTH_RECORDS : has
+    ANIMALS ||--o{ VACCINATIONS : receives
+    EMPLOYEES ||--o{ ANIMAL_HEALTH_RECORDS : records
+    EMPLOYEES ||--o{ VACCINATIONS : administers
+    FARMS {
+      int id PK
+      string name
+      string address
+      date established_date
+      float total_area_acres
+    }
+    BRANCHES {
+      int id PK
+      int farm_id FK
+      string name
+      int manager_employee_id FK
+      int capacity_animals
+    }
+    BREEDS {
+      int id PK
+      string name
+      string species
+      float avg_milk_yield_lpd
+      float avg_fat_pct
+    }
+    ANIMALS {
+      int id PK
+      int branch_id FK
+      int breed_id FK
+      string tag_number
+      string gender
+      date date_of_birth
+      float weight_kg
+      string status
+      int lactation_number
+      date last_calving_date
+    }
+    ANIMAL_HEALTH_RECORDS {
+      int id PK
+      int animal_id FK
+      int vet_employee_id FK
+      date record_date
+      string condition_type
+      string diagnosis
+      decimal cost
+      date follow_up_date
+    }
+    VACCINATIONS {
+      int id PK
+      int animal_id FK
+      string vaccine_name
+      string batch_number
+      int administered_by FK
+      date administration_date
+      date next_due_date
+    }`,
+
+  milk: `erDiagram
+    BRANCHES ||--o{ MILK_COLLECTION_SESSIONS : conducts
+    BRANCHES ||--o{ FARMERS : registers
+    MILK_COLLECTION_SESSIONS ||--o{ MILK_COLLECTION_DETAILS : contains
+    FARMERS ||--o{ MILK_COLLECTION_DETAILS : supplies
+    ANIMALS ||--o{ MILK_COLLECTION_DETAILS : produces
+    MILK_COLLECTION_DETAILS ||--o{ QUALITY_TESTS : tested_by
+    MILK_RATE_CONFIGS }o--|| BRANCHES : applies_to
+    MILK_COLLECTION_SESSIONS {
+      int id PK
+      int branch_id FK
+      date session_date
+      string session_type
+      int collected_by FK
+      decimal total_quantity_liters
+    }
+    MILK_COLLECTION_DETAILS {
+      bigint id PK
+      int session_id FK
+      string source_type
+      int animal_id FK
+      int farmer_id FK
+      decimal quantity_liters
+      decimal fat_percentage
+      decimal snf_percentage
+      decimal temperature_celsius
+      string quality_grade
+      decimal rate_per_liter
+    }
+    FARMERS {
+      int id PK
+      int branch_id FK
+      string code
+      string first_name
+      string phone
+      string bank_account_number
+      string status
+    }
+    QUALITY_TESTS {
+      int id PK
+      bigint collection_detail_id FK
+      string test_type
+      decimal result_value
+      boolean passed
+      int tested_by FK
+      timestamp tested_at
+    }
+    MILK_RATE_CONFIGS {
+      int id PK
+      int branch_id FK
+      string species
+      string quality_grade
+      decimal rate_per_liter
+      decimal fat_bonus_per_pct
+      date effective_from
+    }`,
+
+  processing: `erDiagram
+    BRANCHES ||--o{ PROCESSING_BATCHES : runs
+    PROCESSING_BATCHES ||--o{ BATCH_MILK_INPUTS : consumes
+    MILK_COLLECTION_SESSIONS ||--o{ BATCH_MILK_INPUTS : sourced_from
+    PROCESSING_BATCHES ||--o{ BATCH_OUTPUTS : produces
+    PRODUCTS ||--o{ BATCH_OUTPUTS : type_of
+    PRODUCTS ||--o{ ORDER_ITEMS : ordered_as
+    PROCESSING_BATCHES {
+      int id PK
+      int branch_id FK
+      string batch_code
+      string batch_type
+      timestamp start_time
+      timestamp end_time
+      decimal input_quantity_liters
+      decimal loss_percentage
+      int supervisor_id FK
+      string status
+    }
+    BATCH_MILK_INPUTS {
+      int id PK
+      int batch_id FK
+      int session_id FK
+      decimal quantity_liters
+      decimal avg_fat_pct
+    }
+    PRODUCTS {
+      int id PK
+      string name
+      string sku
+      string category
+      string unit
+      decimal base_price
+      decimal mrp
+      int shelf_life_days
+    }
+    BATCH_OUTPUTS {
+      int id PK
+      int batch_id FK
+      int product_id FK
+      decimal quantity_produced
+      decimal unit_cost
+      date manufacture_date
+      date expiry_date
+      string lot_number
+    }`,
+
+  sales: `erDiagram
+    CUSTOMERS ||--o{ ORDERS : places
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : appears_in
+    ORDERS ||--|| INVOICES : generates
+    INVOICES ||--o{ PAYMENTS_RECEIVED : settled_by
+    ORDERS ||--o{ DELIVERIES : dispatched_as
+    DELIVERY_ROUTES ||--o{ DELIVERIES : routed_via
+    CUSTOMERS {
+      int id PK
+      string name
+      string customer_type
+      string phone
+      decimal credit_limit
+      int payment_terms_days
+    }
+    ORDERS {
+      int id PK
+      int customer_id FK
+      int branch_id FK
+      string order_number
+      date order_date
+      string status
+      decimal total_amount
+    }
+    ORDER_ITEMS {
+      int id PK
+      int order_id FK
+      int product_id FK
+      decimal quantity
+      decimal unit_price
+      decimal line_total
+    }
+    INVOICES {
+      int id PK
+      int order_id FK
+      string invoice_number
+      date due_date
+      decimal total_amount
+      decimal paid_amount
+      string status
+    }
+    PAYMENTS_RECEIVED {
+      int id PK
+      int invoice_id FK
+      decimal amount
+      date payment_date
+      string payment_method
+      string reference_number
+    }
+    DELIVERY_ROUTES {
+      int id PK
+      int branch_id FK
+      string name
+      int driver_employee_id FK
+      int vehicle_id FK
+    }
+    DELIVERIES {
+      int id PK
+      int order_id FK
+      int route_id FK
+      date delivery_date
+      string status
+      timestamp delivered_at
+    }`,
+
+  hr: `erDiagram
+    BRANCHES ||--o{ EMPLOYEES : employs
+    ROLES ||--o{ EMPLOYEES : assigned_to
+    EMPLOYEES ||--|| USERS : has_account
+    EMPLOYEES ||--o{ ATTENDANCE : logs
+    EMPLOYEES ||--o{ EMPLOYEE_SHIFTS : assigned
+    SHIFTS ||--o{ EMPLOYEE_SHIFTS : defines
+    EMPLOYEES {
+      int id PK
+      int branch_id FK
+      int role_id FK
+      string employee_code
+      string first_name
+      string last_name
+      string phone
+      date hire_date
+      string employment_type
+      decimal monthly_salary
+      string status
+    }
+    ROLES {
+      int id PK
+      string name
+      string department
+      jsonb permissions
+    }
+    USERS {
+      int id PK
+      int employee_id FK
+      string username
+      string password_hash
+      timestamp last_login
+      boolean is_active
+    }
+    ATTENDANCE {
+      bigint id PK
+      int employee_id FK
+      date date
+      timestamp check_in
+      timestamp check_out
+      decimal working_hours
+      string status
+    }
+    SHIFTS {
+      int id PK
+      string name
+      time start_time
+      time end_time
+      boolean is_night_shift
+    }
+    EMPLOYEE_SHIFTS {
+      int id PK
+      int employee_id FK
+      int shift_id FK
+      date assigned_date
+    }`,
+
+  farmer: `erDiagram
+    FARMERS ||--o{ FARMER_PAYMENT_CYCLES : receives
+    FARMER_PAYMENT_CYCLES ||--o{ FARMER_PAYMENT_DETAILS : breaks_into
+    FARMER_PAYMENT_CYCLES ||--o{ FARMER_DEDUCTIONS : has
+    MILK_COLLECTION_DETAILS ||--o{ FARMER_PAYMENT_DETAILS : references
+    BRANCHES ||--o{ EXPENSES : incurs
+    FARMER_PAYMENT_CYCLES {
+      int id PK
+      int farmer_id FK
+      int branch_id FK
+      date period_from
+      date period_to
+      decimal total_milk_liters
+      decimal base_amount
+      decimal bonus_amount
+      decimal deductions
+      decimal net_payable
+      string payment_status
+      date payment_date
+    }
+    FARMER_PAYMENT_DETAILS {
+      bigint id PK
+      int cycle_id FK
+      bigint collection_detail_id FK
+      decimal quantity_liters
+      decimal rate_applied
+      decimal line_amount
+    }
+    FARMER_DEDUCTIONS {
+      int id PK
+      int cycle_id FK
+      string deduction_type
+      decimal amount
+      string description
+    }
+    EXPENSES {
+      int id PK
+      int branch_id FK
+      string category
+      decimal amount
+      date expense_date
+      string vendor_name
+      int approved_by FK
+    }`,
+
+  inventory: `erDiagram
+    BRANCHES ||--o{ PRODUCT_INVENTORY : tracks
+    PRODUCTS ||--o{ PRODUCT_INVENTORY : stocked_as
+    BRANCHES ||--o{ VEHICLES : owns
+    DELIVERY_ROUTES ||--|| VEHICLES : uses
+    BRANCHES ||--o{ EQUIPMENT : maintains
+    EQUIPMENT ||--o{ MAINTENANCE_LOGS : logged_in
+    PRODUCT_INVENTORY {
+      int id PK
+      int branch_id FK
+      int product_id FK
+      decimal current_stock
+      decimal reserved_stock
+      decimal reorder_level
+      timestamp last_updated
+    }
+    VEHICLES {
+      int id PK
+      int branch_id FK
+      string registration_number
+      string vehicle_type
+      decimal capacity_liters
+      boolean has_chiller
+      string status
+      date last_service_date
+    }
+    EQUIPMENT {
+      int id PK
+      int branch_id FK
+      string name
+      string equipment_type
+      string serial_number
+      decimal purchase_cost
+      string status
+      date next_maintenance_due
+    }
+    MAINTENANCE_LOGS {
+      int id PK
+      int equipment_id FK
+      date maintenance_date
+      string maintenance_type
+      decimal cost
+      int performed_by FK
+      date next_due_date
+      decimal downtime_hours
+    }`
+};
+
+const rendered = new Set();
+
+async function renderERD(module) {
+  if (rendered.has(module)) return;
+  const el = document.getElementById('erd-' + module);
+  if (!el || !diagrams[module]) return;
+  try {
+    const { svg } = await mermaid.render('mermaid-' + module, diagrams[module]);
+    el.innerHTML = svg;
+    rendered.add(module);
+    // Round entity borders
+    el.querySelectorAll('svg .node').forEach(node => {
+      const firstPath = node.querySelector('path[d]');
+      if (!firstPath) return;
+      const d = firstPath.getAttribute('d');
+      const nums = d.match(/-?[\d.]+/g)?.map(Number);
+      if (!nums || nums.length < 8) return;
+      const xs = [nums[0], nums[2], nums[4], nums[6]];
+      const ys = [nums[1], nums[3], nums[5], nums[7]];
+      const x = Math.min(...xs), y = Math.min(...ys);
+      const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', x); rect.setAttribute('y', y);
+      rect.setAttribute('width', w); rect.setAttribute('height', h);
+      rect.setAttribute('rx', '8');
+      for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+        if (firstPath.hasAttribute(a)) rect.setAttribute(a, firstPath.getAttribute(a));
+      }
+      firstPath.replaceWith(rect);
+    });
+  } catch(e) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:13px;padding:10px">Diagram rendering error: ' + e.message + '</p>';
+  }
+}
+
+window.showTab = function(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  const tabs = document.querySelectorAll('.tab-btn');
+  const order = ['overview','farm','milk','processing','sales','hr','farmer','inventory'];
+  tabs[order.indexOf(name)].classList.add('active');
+  renderERD(name);
+};
+
+// Render overview on load
+renderERD('overview');
+</script>
+</body>
+</html>
